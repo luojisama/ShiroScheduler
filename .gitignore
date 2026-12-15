@@ -1,0 +1,14 @@
+/dist/
+/module/bin/
+/tools/
+/TESTS.md
+*.csv
+*.zip
+*.json
+*.log
+*.tgz
+*.dex
+*.class
+.env*
+node_modules/
+__pycache__/

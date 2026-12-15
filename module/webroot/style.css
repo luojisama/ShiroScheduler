@@ -1,0 +1,21 @@
+:root{color-scheme:light dark;--bg:#fafaf9;--text:#1d2221;--muted:#636a68;--line:#e2e5e2;--accent:#266953;--soft:#e9eeeb;--active:white}
+@media(prefers-color-scheme:dark){:root{--bg:#141615;--text:#eff2ef;--muted:#a1aba5;--line:#303532;--accent:#98ccb5;--soft:#232925;--active:#35423b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:540px;margin:auto;padding:calc(24px + env(safe-area-inset-top)) 22px calc(36px + env(safe-area-inset-bottom))}
+h1{font-size:22px;letter-spacing:-.6px;margin:0;font-weight:620}
+header,nav,.row,label,form,.metrics div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+button,select,input{font:inherit;color:inherit;background:transparent;border:none;min-height:42px;padding:0;max-width:100%}
+button,select,summary{cursor:pointer}button,select,svg{color:var(--accent)}select{text-align:right}option{background:var(--bg)}
+input{border-bottom:1px solid var(--muted);width:72px;text-align:right;min-width:0}
+#pkg{flex:1;text-align:left}#rule{margin-bottom:12px}#apps .row{font-size:13px;overflow-wrap:anywhere}
+.sub{font-size:13px;color:var(--muted);white-space:pre-line;overflow-wrap:anywhere}
+nav{margin-top:22px;background:var(--soft);padding:4px;border-radius:12px;gap:0}
+nav button{flex:1;border-radius:9px;color:var(--muted)}nav [aria-pressed=true]{color:var(--accent);font-weight:600;background:var(--active)}
+section{padding:24px 0;border-bottom:1px solid var(--line)}
+.big{font-size:18px;margin:3px 0}.big strong{font-size:44px;font-weight:510;line-height:1.2;letter-spacing:-1.6px}
+label,.row,summary{min-height:53px;border-bottom:1px solid var(--line)}
+.metrics{padding:14px 0}.metrics div{min-height:38px}.metrics span{color:var(--muted)}
+summary{list-style:none;padding:15px 0}summary::after{content:"›";float:right;color:var(--muted)}details[open] summary::after{transform:rotate(90deg)}
+details[open]{padding-bottom:14px}details[open] summary{border:0}
+#info{line-height:2}dialog{background:var(--bg);color:inherit;border:1px solid var(--line);border-radius:16px;width:280px}
+#error:not(:empty){padding:12px 0;color:#bc644e} [hidden]{display:none!important}

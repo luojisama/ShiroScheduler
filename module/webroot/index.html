@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Shiro Scheduler</title><link rel="stylesheet" href="style.css"></head>
+<body><main>
+<header><h1>Shiro Scheduler</h1><button id="pause">暂停</button></header>
+<div id="device" class="sub">正在连接…</div>
+<nav><button data-mode="save">省电</button><button data-mode="balanced">均衡</button><button data-mode="performance">性能</button></nav>
+<section><div class="sub">5 分钟平均功耗</div>
+<div class="big"><strong id="avg">—</strong> W</div><div id="note" class="sub" role="status"></div>
+</section>
+<label>功耗限制<select id="kind"><option value="-1">自动</option><option value="0">不限制</option><option value="1">自定义</option></select></label>
+<div class="row" id="target">目标功耗<span id="auto"></span><form id="set" hidden><input type="number" id="value" min="0.50" max="20" step="0.05" inputmode="decimal" required> W <button>保存</button></form></div>
+<p class="sub" id="hint" hidden>0.50–20 W，按 5 分钟平均值调节，允许短时超出。</p>
+<section class="metrics">
+<div>主屏刷新率<span id="hz">—</span></div>
+<div>当前功耗<span id="w"></span></div><div>电池温度<span id="temp"></span></div>
+<div>剩余电量<span id="pct"></span></div><div>预计还能亮屏<span id="hours"></span></div>
+</section>
+<details><summary>功耗记录</summary><p class="sub" id="range"></p><svg id="plot" viewBox="0 0 300 88" hidden><polyline fill="none" stroke="currentColor" stroke-width="2"/></svg></details>
+<details id="usage"><summary>应用统计</summary>
+<div class="row"><select aria-label="统计日期" id="date"></select><button id="collect">暂停统计</button></div>
+<p class="sub">仅保存在本机，保留 14 天。功耗为前台使用期间的整机估算，充电时只计时长和刷新率。切换应用的间隔不计。</p>
+<div id="list"></div>
+<form id="omit"><input style="flex:1;text-align:left" id="exclude" placeholder="不统计的应用包名" required><button>排除</button></form>
+<div id="excluded"></div><div class="row"><button id="refresh">刷新</button><button id="wipe">清空统计</button></div>
+</details>
+<dialog id="wipeDialog"><p>删除本机全部应用统计？</p><form method="dialog"><button>取消</button><button value="yes">删除</button></form></dialog>
+<details><summary>应用设置</summary><form id="rule"><input placeholder="应用包名" id="pkg" required maxlength="200" autocapitalize="off"><select id="profile"><option value="save">省电</option><option value="balanced">均衡</option><option value="performance">性能</option></select><button>添加</button></form><div id="apps"></div></details>
+<details><summary>设备信息</summary><p class="sub" id="info"></p><button id="reset">恢复默认设置</button></details>
+<dialog id="confirm"><p>清除功耗和应用设置？</p><form method="dialog"><button>取消</button><button value="yes">恢复默认</button></form></dialog>
+<div role="alert" id="error"></div>
+</main><script src="app.js"></script></body></html>

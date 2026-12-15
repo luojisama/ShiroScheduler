@@ -1,0 +1,6 @@
+id=shiro_scheduler
+name=Shiro Scheduler
+version=0.2.0
+versionCode=200
+author=Shiro
+description=骁龙动态调度 · 省电 / 均衡 / 性能 · 整机平均功耗
