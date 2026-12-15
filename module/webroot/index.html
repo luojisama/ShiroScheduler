@@ -20,11 +20,14 @@
 <details id="usage"><summary>应用统计</summary>
 <div class="row"><select aria-label="统计日期" id="date"></select><button id="collect">暂停统计</button></div>
 <p class="sub">仅保存在本机，保留 14 天。功耗为前台使用期间的整机估算，充电时只计时长和刷新率。切换应用的间隔不计。</p>
-<div id="list"></div>
+<p class="sub" id="rest"></p><div id="list"></div>
 <form id="omit"><input style="flex:1;text-align:left" id="exclude" placeholder="不统计的应用包名" required><button>排除</button></form>
 <div id="excluded"></div><div class="row"><button id="refresh">刷新</button><button id="wipe">清空统计</button></div>
 </details>
-<dialog id="wipeDialog"><p>删除本机全部应用统计？</p><form method="dialog"><button>取消</button><button value="yes">删除</button></form></dialog>
+<details id="background"><summary>后台耗电估算</summary>
+<p class="sub">按 Android 电池统计周期汇总，与上方日期无关。前台服务可在息屏时运行。分项已包含在整机耗电中，请勿重复相加。仅本次查看，不保存。</p>
+<button id="getBG">读取系统估算</button><p class="sub" id="bgInfo" role="status"></p><div id="bgList"></div></details>
+<dialog id="wipeDialog"><p>删除本机全部应用及息屏统计？</p><form method="dialog"><button>取消</button><button value="yes">删除</button></form></dialog>
 <details><summary>应用设置</summary><form id="rule"><input placeholder="应用包名" id="pkg" required maxlength="200" autocapitalize="off"><select id="profile"><option value="save">省电</option><option value="balanced">均衡</option><option value="performance">性能</option></select><button>添加</button></form><div id="apps"></div></details>
 <details><summary>设备信息</summary><p class="sub" id="info"></p><button id="reset">恢复默认设置</button></details>
 <dialog id="confirm"><p>清除功耗和应用设置？</p><form method="dialog"><button>取消</button><button value="yes">恢复默认</button></form></dialog>

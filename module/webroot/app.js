@@ -55,7 +55,7 @@ function render(){
 }
 async function run(args='status'){
  if(busy)return;busy=true;
- try{if(args!=='status'){await exec(args);editing=false}
+ try{if(args!=='status'){resetBG();await exec(args);editing=false}
  data=await exec('status');render();text('error','')}
  catch(e){text('error',e.message);if(!data)text('device','未连接')}
  finally{busy=false}
@@ -68,8 +68,33 @@ $('rule').onsubmit=e=>{e.preventDefault();const p=$('pkg').value.trim();if(!/^[A
 $('pause').onclick=()=>run(data?.config.Paused?'resume':'pause');
 $('reset').onclick=()=>$('confirm').showModal();
 $('confirm').onclose=()=>{if($('confirm').returnValue==='yes')run('reset')};
-let usage={};
+let usage={},rest={},bgRequest=0;
+function resetBG(){
+ bgRequest++;$('bgList').replaceChildren();text('bgInfo','');$('getBG').disabled=false;
+}
+$('background').ontoggle=()=>{if(!$('background').open)resetBG()};
+$('getBG').onclick=async()=>{
+ resetBG();const id=bgRequest;
+ $('getBG').disabled=true;text('bgInfo','正在读取…');
+ try{
+ const rows=await exec('background');if(id!==bgRequest)return;
+ text('bgInfo',rows.length?'仅显示主用户可独立归属的应用。— 表示未报告。':'系统未提供可用分项，或没有符合条件的应用。');
+ const mah=v=>Number.isFinite(v)?v.toFixed(3)+' mAh':'—';
+ for(const r of rows){
+ const el=document.createElement('p');el.style.overflowWrap='anywhere';
+ el.textContent=r.Package;
+ const detail=document.createElement('span');detail.className='sub';detail.style.display='block';
+ detail.textContent='后台 '+mah(r.BG)+' · 前台服务 '+mah(r.FGS);
+ el.append(detail);$('bgList').append(el);
+ }
+ }catch(e){if(id===bgRequest)text('bgInfo',e.message)}
+ finally{if(id===bgRequest)$('getBG').disabled=false}
+};
+
+
 function showUsage(){
+ const off=rest[$('date').value];
+ text('rest',off?'息屏整机 · 有效放电 '+Math.floor(off.Seconds/60)+' 分 '+off.Seconds%60+' 秒 · '+off.MWh.toFixed(1)+' mWh · '+(off.Seconds>=300&&off.MWh>0?watts(off.MWh*3.6/off.Seconds):'采样不足'):'暂无息屏放电记录');
  const list=$('list');list.replaceChildren();
  const rows=[];
  for(const [p,modes] of Object.entries(usage[$('date').value]||{})){
@@ -89,9 +114,9 @@ function showUsage(){
  }
 }
 async function loadUsage(){
- try{usage=await exec('stats');const d=$('date'),old=d.value;d.replaceChildren();
- for(const day of Object.keys(usage).sort().reverse())d.add(new Option(day,day));
- if(usage[old])d.value=old;showUsage()
+ try{[usage,rest]=await Promise.all([exec('stats'),exec('standby')]);rest=rest||{};const d=$('date'),old=d.value;d.replaceChildren();
+ for(const day of Object.keys({...usage,...rest}).sort().reverse())d.add(new Option(day,day));
+ if(usage[old]||rest[old])d.value=old;showUsage()
  }catch(e){text('error',e.message)}
 }
 $('usage').ontoggle=()=>{if($('usage').open)loadUsage()};

@@ -1,0 +1,51 @@
+name: Release Shiro Scheduler
+on:
+  push:
+    branches: [main]
+    paths: ['module/module.prop']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: shiro-release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.repository == 'luojisama/ShiroScheduler' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.23.9'
+          cache: false
+      - name: Test and build
+        run: |
+          go test ./...
+          go vet ./...
+          python3 build.py
+          cd dist
+          sha256sum -c SHA256SUMS
+          unzip -t ShiroScheduler-*.zip
+      - name: Publish versioned assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(jq -er .version dist/update.json)
+          code=$(jq -er .versionCode dist/update.json)
+          previous=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '[.[]|select(.draft==false and .prerelease==false)][0].tag_name // empty')
+          if [[ -n "$previous" ]]; then
+            old=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$previous" --jq '.assets[]|select(.name=="update.json")|.id')
+            if [[ -n "$old" ]]; then
+              last=$(gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$old" | jq -er .versionCode)
+              test "$code" -gt "$last"
+            fi
+          fi
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          gh release create "v$version" --target "$GITHUB_SHA" --latest \
+            --title "Shiro Scheduler $version" --notes-file dist/changelog.md \
+            "dist/ShiroScheduler-$version.zip" dist/update.json dist/changelog.md dist/SHA256SUMS

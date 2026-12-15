@@ -31,6 +31,24 @@ func main() {
 	}
 	enc := json.NewEncoder(os.Stdout)
 	switch a[0] {
+	case "standby":
+		s := Standby{}
+		load("standby.json", &s)
+		enc.Encode(s)
+	case "background":
+		c := config()
+		if c.NoStats || c.Paused {
+			fatal(fmt.Errorf("统计或调度已暂停"))
+		}
+		packages := cmd("cmd", "package", "list", "packages", "-U", "--user", "0")
+		if packages == "" {
+			fatal(fmt.Errorf("无法读取应用 UID"))
+		}
+		dump := cmd("dumpsys", "batterystats", "--charged")
+		if dump == "" {
+			fatal(fmt.Errorf("无法读取系统电量统计"))
+		}
+		enc.Encode(breakdown(packages, dump, config()))
 	case "stats":
 		u := Usage{}
 		load("usage.json", &u)

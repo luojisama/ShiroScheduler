@@ -9,6 +9,8 @@ const c={Mode:"balanced",Limits:{save:-1,balanced:-1,performance:-1},Apps:{}};
 const s={Mode:"balanced",Device:{Model:"Xiaomi 17 Pro Max",CPU:{Name:"8 Elite Gen 5"}},Percent:78,Watts:1.83,Average:2.36,Temp:32.6,Hours:8.2,Auto:{balanced:2.65,save:2.41,performance:0},Status:"active",Applied:2};
 window.ksu={exec:(command,opt,key)=>{
 const [,a,m,x]=command.split(" ");
+if(a==="standby")return window[key](0,JSON.stringify({"2026-12-14":{Seconds:600,MWh:50},"2026-12-13":{Seconds:100,MWh:0}}),"");
+if(a==="background")return window[key](0,JSON.stringify([{Package:"org.example.player",BG:null,FGS:12.125}]),"");
 if(a==="stats")return window[key](0,JSON.stringify({"2026-12-14":{"com.example.reader":{balanced:{Seconds:120,MeterSeconds:120,HzSeconds:{90:80,120:40},MWh:80}}}}),"");
 if(a==="mode")c.Mode=m;
 if(a==="limit")c.Limits[m]=+x;
@@ -26,6 +28,11 @@ for(const m of ["save","performance","balanced"]){
  assert(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
 }
 await page.click('#usage summary');await page.waitForSelector('#list p');assert.match(await page.textContent('#list'),/2.40 W/);
+assert.match(await page.textContent('#rest'),/0.30 W/);
+await page.selectOption('#date','2026-12-13');assert.match(await page.textContent('#rest'),/采样不足/);
+await page.click('#background summary');await page.click('#getBG');await page.waitForSelector('#bgList p');
+assert.match(await page.textContent('#bgList'),/后台 — · 前台服务 12.125 mAh/);
+assert(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
 await page.click("summary:text-is('应用设置')");await page.fill('#pkg','com.example.app');await page.click('#rule button');await page.click('#apps button');
 assert.equal(await page.locator('#apps button').count(),0);
 console.log('UI OK');

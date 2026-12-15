@@ -32,15 +32,27 @@ WebUI 的“应用统计”可按日期查看。默认开启，可暂停、清�
 
 每约 5 秒核对前台应用。跨应用、跨模式、跨日期或长间隔不计。短会话会漏计。充电期间只记使用时间和刷新率。整机平均瓦数 = mWh × 3.6 / 有效放电秒数。包含屏幕、网络和后台等消耗，无法分离某个进程的净能耗。少于一分钟的样本不显示平均功耗，建议比较多日相似场景。
 
+## 息屏统计与后台估算
+
+- 应用统计中的息屏栏按所选日期展示整机放电，包含音乐、网络等活动。可用 `shiroctl standby` 读取独立的 `standby.json`。仅记录连续两次均息屏且放电的同日同档样本，按电量差和平均电压估算，跳过超过 30 分钟的间隔。无需唤醒锁，深睡、短暂亮屏和充电切换可能漏计或误计。有效时间满 5 分钟且有耗电才显示均值。保留 14 天，跟随统计暂停和清空。前台数据格式不变。
+- “后台耗电估算”点按读取，或运行 `shiroctl background`。按 Android BatteryStats 当前统计周期读取主用户的后台（bg）与前台服务（fgs）分项，单位 mAh。前台服务可能包括音乐或代理。周期与日期筛选无关，可能早于模块安装。分项与整机统计重叠，请勿相加。系统未报告的分项显示为横线，不用总耗电替代。若固件不支持分项，列表可能为空。
+- 仅按需查询系统，不存储后台快照，不重置系统记录。暂停调度或统计时不查。跳过共享 UID、敏感及排除包。输出仍可能包含私人应用包名，请勿公开。
+
 ## 主屏刷新率
 
 省电请求 60 或 90 Hz，均衡请求 90 或 120 Hz，性能请求 120 Hz。主屏亮起时按有效预设和负载选择，充电时仍请求刷新率。暂停、息屏、省电模式、温度保护时释放请求。当前小米系统通过核对主屏模式表后请求 SurfaceFlinger 模式，其他机型尝试临时显示偏好。主屏显示刷新率不等于应用渲染帧数。小米可每秒采样一次动态刷新率，其他机型退回 SurfaceFlinger 周期估计。系统可能覆盖请求，静态画面可能低于目标，撤销后也可能等到系统重新选档才生效。
 
 适用于有 Root 权限的 ARM64 Android 13–17 手机。首台验证设备为小米 17 Pro Max，Android 17，KernelSU。其他机型与 Magisk、APatch 尚待实机验证。
 
+## 在线更新
+
+旧版需手动覆盖安装一次并重启，先备份数据，勿卸载。之后在 KernelSU 模块列表中检查并确认更新。管理器联网读取 GitHub Releases 的 [更新清单](https://github.com/luojisama/ShiroScheduler/releases/latest/download/update.json)，无需后台服务下载或静默刷入。网络需能访问 GitHub 及其附件域名。若没有更新入口，可从 Releases 下载对应 ZIP 覆盖安装。
+
+维护者发布时请同时更新 module/module.prop 中的 version 和递增的 versionCode，并更新 CHANGELOG.md。推送版本文件到 main 后，发布工作流会测试并构建，创建对应版本的 Release。也可从 Actions 手动触发。更新清单指向同一版本的 ZIP 和日志。若手动发布，请将 dist 中当次生成的 ZIP、update.json、changelog.md 和 SHA256SUMS 一起上传到 v版本号 的正式 Release 并标记为 Latest。不要发布调试数据。
+
 ## 使用
 
-在 Root 管理器中安装 dist/ShiroScheduler-0.2.0.zip，停用会同时修改 CPU 或后台权重的调度模块，重启。进入 Shiro Scheduler 的 WebUI。没有 WebUI 入口时可使用下面的 Root 命令。Magisk 需要能提供兼容 ksu.exec 接口的 WebUI 宿主才能使用图形界面。
+在 Root 管理器中安装 dist/ShiroScheduler-0.3.1.zip，停用会同时修改 CPU 或后台权重的调度模块，重启。进入 Shiro Scheduler 的 WebUI。没有 WebUI 入口时可使用下面的 Root 命令。Magisk 需要能提供兼容 ksu.exec 接口的 WebUI 宿主才能使用图形界面。
 
 | 预设 | 小米自动目标 | 日常起始策略 |
 | --- | --- | --- |
