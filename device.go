@@ -315,6 +315,8 @@ func daemon(dir string) {
 			save("standby.json", rest)
 		}
 	}()
+	rec := newRecorder()
+	defer func() { rec.flush(0) }()
 	var last Observation
 	var hzSamples []int
 	var lastFlush int64
@@ -458,7 +460,10 @@ func daemon(dir string) {
 		}
 		dirty := u.prune(day, cfg)
 		restDirty = rest.prune(day) || restDirty
-		if exists(home + "/clear") {
+		clearing := exists(home + "/clear")
+		rec.step(point, s, cfg, clearing)
+		if clearing {
+			os.Remove(home + "/analysis.json")
 			u = Usage{}
 			last = Observation{}
 			rest = Standby{}
@@ -466,15 +471,17 @@ func daemon(dir string) {
 			restDirty = true
 			restFlush = 0
 			dirty = true
-			os.Remove(home + "/clear")
+
 		}
 		if !awake && !cfg.NoStats && !cfg.Paused && discharge {
-			restDirty = rest.record(idle, point) || restDirty
+			before := rest[day]
+			rest.record(idle, point)
+			restDirty = restDirty || rest[day] != before
 			idle = point
 		} else {
 			idle = Observation{}
 		}
-		if restDirty && (idle.T == 0 || now-restFlush >= 60 || now < restFlush) {
+		if restDirty && (clearing || idle.T == 0 || now-restFlush >= 60 || now < restFlush) {
 			if save("standby.json", rest) == nil {
 				restDirty = false
 				restFlush = now
@@ -487,6 +494,9 @@ func daemon(dir string) {
 		if dirty || last.App != point.App || now-lastFlush >= 60 && point.App != "" {
 			if save("usage.json", u) == nil {
 				lastFlush = now
+				if clearing && !restDirty && !rec.dirty {
+					os.Remove(home + "/clear")
+				}
 			}
 		}
 		last = point

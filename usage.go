@@ -62,15 +62,27 @@ func (u Usage) add(a, b Observation) bool {
 	if a.Hz > 0 {
 		v.HzSeconds[a.Hz] += dt
 	}
+	if energy, ok := intervalEnergy(a, b); ok {
+		v.MeterSeconds += dt
+		v.MWh = math.Round((v.MWh+energy)*10000) / 10000
+	}
+	return true
+}
+
+func intervalEnergy(a, b Observation) (float64, bool) {
+	dt := b.T - a.T
+	if dt < 1 || dt > 18 {
+		return 0, false
+	}
 	dq := a.Q - b.Q
 	if a.Discharging && b.Discharging && a.V >= 2.5 && a.V <= 10 && b.V >= 2.5 && b.V <= 10 && a.Q > 0 && b.Q > 0 && dq >= 0 && dq <= 120000 {
 		energy := dq * (a.V + b.V) / 2000
 		if energy*3.6/float64(dt) < 80 {
-			v.MeterSeconds += dt
-			v.MWh = math.Round((v.MWh+energy)*10000) / 10000
+			return energy, true
 		}
 	}
-	return true
+	return 0, false
+
 }
 
 // Refine the start-of-interval estimate with low-cost panel samples.

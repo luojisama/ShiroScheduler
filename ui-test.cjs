@@ -9,6 +9,8 @@ const c={Mode:"balanced",Limits:{save:-1,balanced:-1,performance:-1},Apps:{}};
 const s={Mode:"balanced",Device:{Model:"Xiaomi 17 Pro Max",CPU:{Name:"8 Elite Gen 5"}},Percent:78,Watts:1.83,Average:2.36,Temp:32.6,Hours:8.2,Auto:{balanced:2.65,save:2.41,performance:0},Status:"active",Applied:2};
 window.ksu={exec:(command,opt,key)=>{
 const [,a,m,x]=command.split(" ");
+if(a==="insights")return window[key](0,JSON.stringify({context:{Seconds:3600,MeanW:3.14,AppliedSeconds:1800,RequestedSeconds:900,Rejected:1,ByNetwork:{wifi:{Seconds:3600,MWh:3140}}},legacy:{TestDays:2,TestSeconds:600,MAE:0.7,BaseMAE:0.8,OnlineMAE:0.8}}),"");
+if(a==="export")return window[key](0,JSON.stringify("/data/adb/shiro_scheduler/analysis.json"),"");
 if(a==="standby")return window[key](0,JSON.stringify({"2026-12-14":{Seconds:600,MWh:50},"2026-12-13":{Seconds:100,MWh:0}}),"");
 if(a==="background")return window[key](0,JSON.stringify([{Package:"org.example.player",BG:null,FGS:12.125}]),"");
 if(a==="stats")return window[key](0,JSON.stringify({"2026-12-14":{"com.example.reader":{balanced:{Seconds:120,MeterSeconds:120,HzSeconds:{90:80,120:40},MWh:80}}}}),"");
@@ -27,6 +29,11 @@ for(const m of ["save","performance","balanced"]){
  assert.equal(await page.inputValue('#value'),'2.45');
  assert(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
 }
+await page.click('#research summary');await page.waitForSelector('#study:not(:empty)');
+assert.match(await page.textContent('#study'),/50%/);
+assert.match(await page.textContent('#study'),/0.700 W/);
+assert.match(await page.textContent('#study'),/Wi-Fi/);
+await page.click('#export');assert.match(await page.textContent('#exportResult'),/analysis.json/);
 await page.click('#usage summary');await page.waitForSelector('#list p');assert.match(await page.textContent('#list'),/2.40 W/);
 assert.match(await page.textContent('#rest'),/0.30 W/);
 await page.selectOption('#date','2026-12-13');assert.match(await page.textContent('#rest'),/采样不足/);

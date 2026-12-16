@@ -55,7 +55,9 @@ function render(){
 }
 async function run(args='status'){
  if(busy)return;busy=true;
- try{if(args!=='status'){resetBG();await exec(args);editing=false}
+ try{if(args!=='status'){resetBG();if(args==='clear'||args.startsWith('exclude ')){
+ generation++;text('study','请稍后刷新分析');text('exportResult','请重新导出');}
+ await exec(args);editing=false}
  data=await exec('status');render();text('error','')}
  catch(e){text('error',e.message);if(!data)text('device','未连接')}
  finally{busy=false}
@@ -94,7 +96,8 @@ $('getBG').onclick=async()=>{
 
 function showUsage(){
  const off=rest[$('date').value];
- text('rest',off?'息屏整机 · 有效放电 '+Math.floor(off.Seconds/60)+' 分 '+off.Seconds%60+' 秒 · '+off.MWh.toFixed(1)+' mWh · '+(off.Seconds>=300&&off.MWh>0?watts(off.MWh*3.6/off.Seconds):'采样不足'):'暂无息屏放电记录');
+ text('rest',off?'息屏整机 · 有效放电 '+Math.floor(off.Seconds/60)+' 分 '+off.Seconds%60+' 秒 · '+off.MWh.toFixed(1)+' mWh · '+(off.Seconds>=300&&off.MWh>0?watts(off.MWh*3.6/off.Seconds):'采样不足') :'暂无息屏放电记录');
+ if(off?.LongGapSeconds)$('rest').textContent+=' · 长间隔未计 '+timeLabel(off.LongGapSeconds);
  const list=$('list');list.replaceChildren();
  const rows=[];
  for(const [p,modes] of Object.entries(usage[$('date').value]||{})){
@@ -125,4 +128,43 @@ $('collect').onclick=()=>run('collect '+(data?.config.NoStats?'on':'off'));
 $('omit').onsubmit=async e=>{e.preventDefault();const p=$('exclude').value.trim();if(!/^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$/.test(p))return text('error','请输入应用包名');await run('exclude '+p);showUsage()};
 $('wipe').onclick=()=>$('wipeDialog').showModal();
 $('wipeDialog').onclose=async()=>{if($('wipeDialog').returnValue==='yes'){await run('clear');setTimeout(loadUsage,2500)}};
+const timeLabel=s=>Math.floor(s/3600)+' 小时 '+Math.floor(s%3600/60)+' 分';
+const labels={...names,wifi:'Wi-Fi',cell:'蜂窝',mixed:'混合',idle:'未见流量',unknown:'未知',low:'低',mid:'中',high:'高'};
+function groupLines(items){
+ return Object.entries(items||{}).map(([key,v])=>[
+ labels[key]||key,timeLabel(v.Seconds),v.Seconds>=120?watts(v.MWh*3.6/v.Seconds):'采样不足'
+ ].join(' · ')).join('\n');
+}
+function validation(r){
+ if(!r?.TestSeconds)return '等待跨日样本';
+ const verdict=r.TestDays<3?'样本较少，继续观察':r.MAE<r.BaseMAE?'分场景误差较低':'历史均值误差更低或相同';
+ return r.TestDays+' 个测试日 · '+timeLabel(r.TestSeconds)+'\n分场景 '+r.MAE.toFixed(3)+' W · 历史均值 '+r.BaseMAE.toFixed(3)+' W\n保守选择 '+r.OnlineMAE.toFixed(3)+' W\n'+verdict;
+}
+let generation=0;
+async function review(){
+ const id=++generation;
+ try{
+ const {context:r,legacy:l}=await exec('insights');
+ if(id!==generation)return;
+ const pct=n=>Math.round(100*n/r.Seconds)+'%';
+ const parts=r.Seconds?[
+ timeLabel(r.Seconds)+' · '+watts(r.MeanW)+' · 跳过 '+r.Rejected+' 段',
+ '持有调节节点 '+pct(r.AppliedSeconds)+' · 有刷新率请求 '+pct(r.RequestedSeconds),
+ '预设\n'+groupLines(r.ByMode),
+ '接口流量活动\n'+groupLines(r.ByNetwork),
+ '背光档位\n'+groupLines(r.ByLight),
+ r.Pairs?'同日同应用、网络活动与背光 · '+r.Pairs+' 组\n省电 '+watts(r.MatchedSaveW)+' · 均衡 '+watts(r.MatchedBalancedW)+'\n仅供观察，不能据此认定节电收益。':'暂无两档各满 2 分钟的匹配场景',
+ '场景回测 · 平均绝对误差\n'+validation(r)
+ ]:['等待新版采集有效亮屏样本'];
+ parts.push('应用回测（含旧数据）\n'+validation(l));
+ text('study',parts.join('\n\n'));
+ }catch(e){if(id===generation)text('study',e.message)}
+}
+$('research').ontoggle=()=>{if($('research').open)review()};
+$('review').onclick=review;
+$('export').onclick=async()=>{
+ $('export').disabled=true;
+ try{text('exportResult','已生成含包名的本地文件，勿公开分享。\n'+await exec('export'))}
+ catch(e){text('exportResult',e.message)}finally{$('export').disabled=false}
+};
 run();setInterval(()=>{if(!document.hidden)run()},5000);

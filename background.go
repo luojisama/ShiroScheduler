@@ -10,15 +10,24 @@ import (
 )
 
 type Rest struct {
-	Seconds int64
-	MWh     float64
+	Seconds        int64
+	MWh            float64
+	LongGapSeconds int64 `json:",omitempty"`
 }
 type Standby map[string]Rest
 
 // Only count pairs of screen-off samples. Long suspend gaps may hide a charge.
 func (s Standby) record(a, b Observation) bool {
 	dt := b.T - a.T
-	if !a.Discharging || !b.Discharging || dt < 1 || dt > 1800 || a.Day != b.Day || a.Mode != b.Mode {
+	if !a.Discharging || !b.Discharging || dt < 1 || a.Day != b.Day || a.Mode != b.Mode {
+		return false
+	}
+	if dt > 1800 {
+		if dt <= 86400 {
+			v := s[b.Day]
+			v.LongGapSeconds += dt
+			s[b.Day] = v
+		}
 		return false
 	}
 	dq := a.Q - b.Q

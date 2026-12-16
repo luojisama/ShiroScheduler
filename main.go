@@ -31,6 +31,15 @@ func main() {
 	}
 	enc := json.NewEncoder(os.Stdout)
 	switch a[0] {
+	case "insights":
+		c := config()
+		enc.Encode(map[string]Report{"context": summarize(filteredDiary(c)), "legacy": evaluate(legacy(savedUsage(c)), "legacy")})
+	case "export":
+		f := lock("config.lock")
+		defer f.Close()
+		path, err := exportReport(config())
+		fatal(err)
+		enc.Encode(path)
 	case "standby":
 		s := Standby{}
 		load("standby.json", &s)
@@ -54,6 +63,9 @@ func main() {
 		load("usage.json", &u)
 		enc.Encode(u)
 	case "clear":
+		f := lock("config.lock")
+		defer f.Close()
+		os.Remove(home + "/analysis.json")
 		fatal(save("clear", true))
 		fatal(save("wake", true))
 		enc.Encode(true)
@@ -86,6 +98,9 @@ func main() {
 		c := config()
 		fatal(c.change(a))
 		fatal(save("config.json", c))
+		if a[0] == "exclude" {
+			os.Remove(home + "/analysis.json")
+		}
 		fatal(save("wake", true))
 		enc.Encode(c)
 	}
